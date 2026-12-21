@@ -1,19 +1,19 @@
 @extends('layouts.app')
 
-@section('title', 'Laporan Penjualan')
+@section('title', 'Riwayat & Laporan')
 
 @php
     $isAdmin = auth()->user()->isAdmin();
     $quick = ['today' => 'Harian', 'week' => 'Mingguan', 'month' => 'Bulanan', 'all' => 'Semua'];
-    $methodIcon = ['cash' => 'cash', 'qris' => 'qr', 'transfer' => 'bank'];
+    $methodIcon = ['cash' => 'cash', 'qris' => 'qr', 'transfer' => 'bank', 'ewallet' => 'wallet'];
     $keep = fn (array $extra) => array_filter(array_merge(request()->except(['page', 'from', 'to', 'period']), $extra), fn ($v) => $v !== null && $v !== '');
 @endphp
 
 @section('content')
 <div class="page-head">
     <div>
-        <h1>Laporan Penjualan</h1>
-        <p>Pantau omzet{{ $isAdmin ? ', laba,' : '' }} dan riwayat nota.</p>
+        <h1>Riwayat &amp; Laporan</h1>
+        <p>Pantau omzet{{ $isAdmin ? ', laba,' : '' }} pendapatan harian/bulanan dan seluruh riwayat pesanan.</p>
     </div>
     <div class="page-actions">
         <a href="{{ route('reports.export', request()->query()) }}" class="btn btn-ghost"><x-icon name="download" :size="18" /> Ekspor CSV</a>
@@ -45,11 +45,13 @@
         <select name="status" class="select" aria-label="Status">
             <option value="">Semua status</option>
             <option value="paid" @selected($filters['status'] === 'paid')>Lunas</option>
+            <option value="pending" @selected($filters['status'] === 'pending')>Belum Bayar</option>
             <option value="void" @selected($filters['status'] === 'void')>Batal</option>
         </select>
+        <input type="number" name="table" min="1" max="{{ config('kasirku.max_tables', 20) }}" class="input" style="width:110px" value="{{ $filters['table'] }}" placeholder="Meja" aria-label="Nomor meja">
         <div class="grow input-group">
             <x-icon name="search" :size="18" />
-            <input type="search" name="q" class="input" value="{{ $filters['q'] }}" placeholder="No. nota…" aria-label="Cari nomor nota">
+            <input type="search" name="q" class="input" value="{{ $filters['q'] }}" placeholder="No. nota / meja / nama…" aria-label="Cari transaksi">
         </div>
         <button class="btn btn-primary" type="submit"><x-icon name="filter" :size="16" /> Terapkan</button>
     </form>
@@ -65,7 +67,7 @@
     <article class="card kpi">
         <div class="kpi-top"><span>Transaksi lunas</span><span class="kpi-ico blue"><x-icon name="receipt" :size="20" /></span></div>
         <div class="kpi-value">{{ number_format($summary->trx, 0, ',', '.') }}</div>
-        <div class="kpi-note">{{ $voidCount }} dibatalkan</div>
+        <div class="kpi-note">{{ $pendingCount }} belum bayar · {{ $voidCount }} dibatalkan</div>
     </article>
     @if ($isAdmin)
         <article class="card kpi">
@@ -84,19 +86,33 @@
     <div class="table-wrap">
         <table>
             <thead>
-            <tr><th>No. Nota</th><th>Waktu</th><th>Kasir</th><th>Item</th><th>Metode</th><th class="r">Total</th>@if ($isAdmin)<th class="r">Laba</th>@endif<th>Status</th><th class="r">Aksi</th></tr>
+            <tr><th>No. Nota</th><th>Waktu</th><th>Meja</th><th>Pelanggan / Kasir</th><th>Item</th><th>Metode</th><th class="r">Total</th>@if ($isAdmin)<th class="r">Laba</th>@endif<th>Status</th><th class="r">Aksi</th></tr>
             </thead>
             <tbody>
             @forelse ($transactions as $t)
                 <tr class="{{ $t->is_void ? 'is-void' : '' }}">
-                    <td class="cell-main">{{ $t->invoice_no }}</td>
+                    <td class="cell-main">{{ $t->invoice_no }}
+                        @if ($t->is_self_order)<div class="cell-sub">Self Order</div>@endif
+                    </td>
                     <td class="tnum">{{ $t->created_at->translatedFormat('d M Y') }}<div class="cell-sub">{{ $t->created_at->format('H:i') }}</div></td>
-                    <td>{{ $t->user?->name ?? '—' }}</td>
+                    <td>
+                        @if ($t->table_number)
+                            <span class="table-chip sm"><x-icon name="table" :size="13" /> Meja {{ $t->table_number }}</span>
+                        @else
+                            <span class="muted">—</span>
+                        @endif
+                    </td>
+                    <td>{{ $t->customer_name ?: ($t->user?->name ?? '—') }}</td>
                     <td class="tnum">{{ $t->item_count }} item</td>
                     <td><span class="method"><x-icon :name="$methodIcon[$t->payment_method] ?? 'cash'" :size="16" /> {{ $t->method_label }}</span></td>
                     <td class="r tnum cell-main">{{ rupiah($t->total) }}@if ($t->discount > 0)<div class="cell-sub">diskon {{ rupiah($t->discount) }}</div>@endif</td>
                     @if ($isAdmin)<td class="r tnum" style="color:var(--success);font-weight:700">{{ rupiah($t->profit) }}</td>@endif
-                    <td><span class="badge {{ $t->is_void ? 'badge-void' : 'badge-ok' }}">{{ $t->is_void ? 'Batal' : 'Lunas' }}</span></td>
+                    <td>
+                        <span class="badge {{ $t->payment_status_badge }}">{{ $t->payment_status_label }}</span>
+                        @if ($t->is_self_order || $t->order_status !== 'done')
+                            <div style="margin-top:4px"><span class="badge badge-plain {{ $t->order_status_badge }}">{{ $t->order_status_label }}</span></div>
+                        @endif
+                    </td>
                     <td>
                         <div class="row-actions">
                             <button type="button" class="btn btn-ghost btn-sm" data-nota="{{ route('transactions.show', ['transaction' => $t, 'partial' => 1]) }}"><x-icon name="eye" :size="15" /> Nota</button>
@@ -107,7 +123,7 @@
                     </td>
                 </tr>
             @empty
-                <tr><td colspan="{{ $isAdmin ? 9 : 8 }}"><div class="empty"><x-icon name="receipt" :size="38" /><b>Tidak ada transaksi</b>Coba ubah rentang tanggal atau filter.</div></td></tr>
+                <tr><td colspan="{{ $isAdmin ? 10 : 9 }}"><div class="empty"><x-icon name="receipt" :size="38" /><b>Tidak ada transaksi</b>Coba ubah rentang tanggal atau filter.</div></td></tr>
             @endforelse
             </tbody>
         </table>

@@ -37,7 +37,7 @@ class PosController extends Controller
         ]);
     }
 
-    /** Proses pembayaran. Semua harga & stok dihitung ulang di server (klien tidak dipercaya). */
+    /** Proses pembayaran di kasir. Semua harga & stok dihitung ulang di server (klien tidak dipercaya). */
     public function checkout(Request $request): JsonResponse
     {
         $data = $request->validate([
@@ -46,7 +46,7 @@ class PosController extends Controller
             'items.*.qty' => ['required', 'integer', 'min:1', 'max:9999'],
             'discount_type' => ['nullable', 'in:nominal,percent'],
             'discount_value' => ['nullable', 'integer', 'min:0', 'max:100000000'],
-            'payment_method' => ['required', 'in:cash,qris,transfer'],
+            'payment_method' => ['required', 'in:cash,qris,transfer,ewallet'],
             'paid' => ['nullable', 'integer', 'min:0', 'max:1000000000'],
         ]);
 
@@ -84,7 +84,7 @@ class PosController extends Controller
                         throw new CheckoutException('Uang yang diterima kurang dari total belanja.');
                     }
                 } else {
-                    $paid = $total; // QRIS / transfer dibayar pas
+                    $paid = $total; // QRIS / transfer / e-wallet dibayar pas
                 }
 
                 $trx = Transaction::create([
@@ -98,6 +98,11 @@ class PosController extends Controller
                     'paid' => $paid,
                     'change_amount' => $paid - $total,
                     'status' => 'paid',
+                    'order_type' => 'kasir',
+                    'order_status' => 'done',
+                    'confirmed_at' => now(),
+                    'confirmed_by' => auth()->id(),
+                    'completed_at' => now(),
                 ]);
 
                 foreach ($qtyById as $id => $qty) {
@@ -118,7 +123,7 @@ class PosController extends Controller
                     StockMovement::record($p->refresh(), 'sale', -$qty, $trx->invoice_no);
                 }
 
-                ActivityLog::record('SALE', $trx->invoice_no.' · '.rupiah($total));
+                ActivityLog::record('SALE', $trx->invoice_no.' — '.rupiah($total));
 
                 return $trx;
             });

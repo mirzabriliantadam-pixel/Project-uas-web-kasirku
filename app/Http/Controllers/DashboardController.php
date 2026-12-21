@@ -20,7 +20,7 @@ class DashboardController extends Controller
             : 'today';
         [$from, $to] = DateRange::resolve($period);
 
-        // KPI periode terpilih
+        // KPI periode terpilih (hanya transaksi yang sudah lunas)
         $stats = Transaction::paid()->betweenDates($from, $to)
             ->selectRaw('COUNT(*) AS trx, COALESCE(SUM(total), 0) AS omzet, COALESCE(SUM(profit), 0) AS laba')
             ->first();
@@ -28,6 +28,19 @@ class DashboardController extends Controller
         $omzet = (int) $stats->omzet;
         $laba = (int) $stats->laba;
         $average = $trxCount > 0 ? (int) round($omzet / $trxCount) : 0;
+
+        // Ringkasan pesanan berjalan (self-order)
+        $pendingCount = Transaction::where('order_status', 'pending')->count();
+        $confirmedCount = Transaction::where('order_status', 'confirmed')->count();
+        $processingCount = Transaction::where('order_status', 'processing')->count();
+        $activeOrderCount = $pendingCount + $confirmedCount + $processingCount;
+        $todaySelfOrders = Transaction::selfOrder()->whereDate('created_at', Carbon::today())->count();
+
+        $activeOrders = Transaction::with('items')
+            ->activeOrders()
+            ->orderByRaw("CASE order_status WHEN 'pending' THEN 0 WHEN 'confirmed' THEN 1 ELSE 2 END")
+            ->latest()->latest('id')
+            ->limit(6)->get();
 
         // Grafik omzet 7 hari terakhir (selalu tetap, tidak ikut filter periode)
         $start = Carbon::today()->subDays(6);
@@ -65,7 +78,7 @@ class DashboardController extends Controller
 
         $lowStockCount = Product::active()->needsRestock()->count();
         $lowStock = Product::active()->needsRestock()->orderBy('stock')->limit(6)->get();
-        $recent = Transaction::with('user')->latest()->limit(6)->get();
+        $recent = Transaction::with('user')->latest()->latest('id')->limit(6)->get();
 
         return view('dashboard.index', [
             'period' => $period,
@@ -82,6 +95,12 @@ class DashboardController extends Controller
             'lowStock' => $lowStock,
             'lowStockCount' => $lowStockCount,
             'recent' => $recent,
+            'activeOrders' => $activeOrders,
+            'activeOrderCount' => $activeOrderCount,
+            'pendingCount' => $pendingCount,
+            'confirmedCount' => $confirmedCount,
+            'processingCount' => $processingCount,
+            'todaySelfOrders' => $todaySelfOrders,
         ]);
     }
 }

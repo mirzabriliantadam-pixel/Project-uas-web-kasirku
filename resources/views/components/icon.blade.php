@@ -42,6 +42,22 @@
         'sparkle' => '<path d="m12 3 1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/>',
         'refresh' => '<path d="M20 11A8 8 0 0 0 5.3 7M4 4v4h4M4 13a8 8 0 0 0 14.7 4M20 20v-4h-4"/>',
         'chevron-down' => '<path d="m6 9 6 6 6-6"/>',
+        'coffee' => '<path d="M17 8h1a4 4 0 1 1 0 8h-1M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4zM7 2v2M11 2v2M15 2v2"/>',
+        'cup' => '<path d="M6 8h12l-1 12H7zM4 8h16M9 3c0 1.5 1 2 1 3M14 3c0 1.5 1 2 1 3"/>',
+        'chef' => '<path d="M6 14a4 4 0 1 1 1.5-7.7A4.5 4.5 0 0 1 12 4a4.5 4.5 0 0 1 4.5 2.3A4 4 0 1 1 18 14zM7 14h10v6H7zM9 17h6"/>',
+        'clock' => '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+        'table' => '<path d="M3 9h18M5 9l1 11M19 9l-1 11M8 9V5h8v4M9 14h6"/>',
+        'note' => '<path d="M5 3h14v18l-3-2-4 2-4-2-3 2z"/><path d="M9 8h6M9 12h4"/>',
+        'arrow-right' => '<path d="M4 12h16m0 0-6-6m6 6-6 6"/>',
+        'arrow-left' => '<path d="M20 12H4m0 0 6-6m-6 6 6 6"/>',
+        'send' => '<path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/>',
+        'image' => '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="m21 16-5-5-9 9"/>',
+        'map-pin' => '<path d="M12 21s7-6 7-12a7 7 0 1 0-14 0c0 6 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/>',
+        'phone' => '<path d="M5 4h4l2 5-2.5 1.5a12 12 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>',
+        'check-circle' => '<circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 4.5-5"/>',
+        'x-circle' => '<circle cx="12" cy="12" r="9"/><path d="m9 9 6 6m0-6-6 6"/>',
+        'flame' => '<path d="M12 3c1 4 5 6 5 11a5 5 0 0 1-10 0c0-2 1-3.5 2-5 .5 1.5 1.5 2 2 2 0-3 .5-6 1-8z"/>',
+        'leaf' => '<path d="M4 20c8 0 16-5 16-16-8 0-15 4-15 12 0 1.5.3 3 1 4zM4 20c2-5 6-8 11-10"/>',
     ];
 @endphp
 <svg {{ $attributes->merge(['class' => 'icon']) }} width="{{ $size }}" height="{{ $size }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">{!! $paths[$name] ?? '' !!}</svg>

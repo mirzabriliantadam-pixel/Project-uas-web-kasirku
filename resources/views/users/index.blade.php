@@ -5,6 +5,7 @@
 @php
     $ue = $errors->getBag('user');
     $me = auth()->id();
+    $usersState = ['storeUrl' => route('users.store'), 'open' => $ue->any(), 'editId' => old('_edit_id')];
 @endphp
 
 @section('content')
@@ -102,7 +103,7 @@
     </form>
 </dialog>
 
-<script type="application/json" id="page-state">@json(['storeUrl' => route('users.store'), 'open' => $ue->any(), 'editId' => old('_edit_id')])</script>
+<script type="application/json" id="page-state">@json($usersState)</script>
 @endsection
 
 @push('scripts')

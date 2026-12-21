@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Produk & Stok')
+@section('title', 'Menu & Stok')
 
 @php
     $isAdmin = auth()->user()->isAdmin();
@@ -19,12 +19,12 @@
 @section('content')
 <div class="page-head">
     <div>
-        <h1>Produk &amp; Stok</h1>
-        <p>{{ $isAdmin ? 'Kelola daftar produk, harga, dan stok barang.' : 'Daftar produk dan sisa stok saat ini.' }}</p>
+        <h1>Menu &amp; Stok</h1>
+        <p>{{ $isAdmin ? 'Kelola menu makanan & minuman, foto, harga, kategori, dan stok.' : 'Daftar menu dan sisa stok saat ini.' }}</p>
     </div>
     @if ($isAdmin)
         <div class="page-actions">
-            <button type="button" class="btn btn-primary" data-product-new><x-icon name="plus" :size="18" /> Tambah produk</button>
+            <button type="button" class="btn btn-primary" data-product-new><x-icon name="plus" :size="18" /> Tambah Menu</button>
         </div>
     @endif
 </div>
@@ -32,7 +32,7 @@
 {{-- Ringkasan --}}
 <div class="grid grid-4" style="margin-bottom:16px">
     <article class="card kpi">
-        <div class="kpi-top"><span>Total Produk</span><span class="kpi-ico"><x-icon name="box" :size="20" /></span></div>
+        <div class="kpi-top"><span>Total Menu</span><span class="kpi-ico"><x-icon name="coffee" :size="20" /></span></div>
         <div class="kpi-value">{{ number_format($summary->total, 0, ',', '.') }}</div>
     </article>
     <a href="{{ route('products.index', ['status' => 'low']) }}" class="card kpi" style="color:inherit;text-decoration:none">
@@ -55,7 +55,7 @@
     <form method="GET" action="{{ route('products.index') }}" class="toolbar card-pad" style="padding-bottom:14px" data-no-lock>
         <div class="grow input-group">
             <x-icon name="search" :size="18" />
-            <input type="search" name="q" class="input" value="{{ $filters['q'] }}" placeholder="Cari nama atau SKU…" aria-label="Cari produk">
+            <input type="search" name="q" class="input" value="{{ $filters['q'] }}" placeholder="Cari nama atau SKU…" aria-label="Cari menu">
         </div>
         <select name="category" class="select" aria-label="Kategori" onchange="this.form.submit()">
             <option value="">Semua kategori</option>
@@ -77,7 +77,7 @@
         <table>
             <thead>
             <tr>
-                <th>Produk</th>
+                <th>Menu</th>
                 <th>Kategori</th>
                 @if ($isAdmin)<th class="r">Modal</th>@endif
                 <th class="r">Harga jual</th>
@@ -90,25 +90,46 @@
             @forelse ($products as $p)
                 @php
                     $payload = [
-                        'name' => $p->name, 'sku' => $p->sku, 'category_id' => $p->category_id,
+                        'name' => $p->name, 'description' => $p->description, 'sku' => $p->sku,
+                        'category_id' => $p->category_id, 'image_url' => $p->image_url,
                         'cost_price' => $p->cost_price, 'price' => $p->price, 'min_stock' => $p->min_stock,
-                        'unit' => $p->unit, 'is_active' => $p->is_active,
+                        'unit' => $p->unit, 'is_active' => $p->is_active, 'is_featured' => $p->is_featured,
                         'update_url' => route('products.update', $p),
                     ];
                     $label = ['ok' => ['Aman', 'badge-ok'], 'low' => ['Menipis', 'badge-low'], 'out' => ['Habis', 'badge-out']][$p->stock_status];
                 @endphp
                 <tr>
                     <td>
-                        <div class="cell-main">{{ $p->name }} @unless ($p->is_active)<span class="badge badge-muted badge-plain" style="margin-left:6px">Nonaktif</span>@endunless</div>
-                        <div class="cell-sub">{{ $p->sku }}</div>
+                        <div class="prod-cell">
+                            <span class="prod-thumb">
+                                @if ($p->image_url)<img src="{{ $p->image_url }}" alt="">@else<span>{{ $p->emoji }}</span>@endif
+                            </span>
+                            <div>
+                                <div class="cell-main">{{ $p->name }}
+                                    @unless ($p->is_active)<span class="badge badge-muted badge-plain" style="margin-left:6px">Nonaktif</span>@endunless
+                                    @if ($p->is_featured)<span class="badge badge-info badge-plain" style="margin-left:4px">Favorit</span>@endif
+                                </div>
+                                <div class="cell-sub">{{ $p->sku }}@if ($p->description) · {{ \Illuminate\Support\Str::limit($p->description, 46) }}@endif</div>
+                            </div>
+                        </div>
                     </td>
                     <td>{{ $p->category?->name ?? '—' }}</td>
                     @if ($isAdmin)<td class="r tnum">{{ rupiah($p->cost_price) }}</td>@endif
                     <td class="r tnum">
                         <span class="cell-main">{{ rupiah($p->price) }}</span>
-                        @if ($isAdmin)<div class="cell-sub" style="color:{{ $p->margin < 0 ? 'var(--danger)' : 'var(--success)' }}">{{ $p->margin >= 0 ? '+' : '−' }}{{ rupiah(abs($p->margin)) }}</div>@endif
+                        @if ($isAdmin)<div class="cell-sub" style="color:{{ $p->margin < 0 ? 'var(--danger)' : 'var(--success)' }}">{{ $p->margin >= 0 ? '+' : '-' }}{{ rupiah(abs($p->margin)) }}</div>@endif
                     </td>
-                    <td class="r tnum"><span class="cell-main">{{ $p->stock }}</span> <span class="cell-sub">{{ $p->unit }}</span></td>
+                    <td class="r tnum">
+                        @if ($isAdmin)
+                            <form method="POST" action="{{ route('products.quick-stock', $p) }}" class="quick-stock" data-no-lock>
+                                @csrf @method('PATCH')
+                                <input type="number" name="stock" min="0" max="1000000" value="{{ $p->stock }}" class="input input-sm" aria-label="Stok {{ $p->name }}" required>
+                                <button type="submit" class="btn btn-soft btn-sm" title="Simpan stok cepat"><x-icon name="check" :size="15" /></button>
+                            </form>
+                        @else
+                            <span class="cell-main">{{ $p->stock }}</span> <span class="cell-sub">{{ $p->unit }}</span>
+                        @endif
+                    </td>
                     <td><span class="badge {{ $label[1] }}">{{ $label[0] }}</span></td>
                     @if ($isAdmin)
                         <td>
@@ -120,7 +141,7 @@
                                 </button>
                                 <button type="button" class="btn btn-ghost btn-sm btn-icon" data-product-edit data-product="{{ json_encode($payload) }}" data-id="{{ $p->id }}" aria-label="Edit {{ $p->name }}" title="Edit"><x-icon name="edit" :size="16" /></button>
                                 <form method="POST" action="{{ route('products.destroy', $p) }}"
-                                      data-confirm="Hapus &quot;{{ $p->name }}&quot;? Riwayat transaksi lama tetap tersimpan." data-confirm-title="Hapus produk" data-confirm-ok="Ya, hapus" data-confirm-danger>
+                                      data-confirm="Hapus &quot;{{ $p->name }}&quot;? Riwayat transaksi lama tetap tersimpan." data-confirm-title="Hapus menu" data-confirm-ok="Ya, hapus" data-confirm-danger>
                                     @csrf @method('DELETE')
                                     <button type="submit" class="btn btn-danger-soft btn-sm btn-icon" aria-label="Hapus {{ $p->name }}" title="Hapus"><x-icon name="trash" :size="16" /></button>
                                 </form>
@@ -130,9 +151,9 @@
                 </tr>
             @empty
                 <tr><td colspan="{{ $isAdmin ? 7 : 5 }}">
-                    <div class="empty"><x-icon name="box" :size="38" />
-                        <b>{{ $hasFilter ? 'Tidak ada produk yang cocok' : 'Belum ada produk' }}</b>
-                        {{ $hasFilter ? 'Ubah kata kunci atau filter.' : ($isAdmin ? 'Klik “Tambah produk” untuk memulai.' : 'Minta admin menambahkan produk.') }}
+                    <div class="empty"><x-icon name="coffee" :size="38" />
+                        <b>{{ $hasFilter ? 'Tidak ada menu yang cocok' : 'Belum ada menu' }}</b>
+                        {{ $hasFilter ? 'Ubah kata kunci atau filter.' : ($isAdmin ? 'Klik "Tambah Menu" untuk memulai.' : 'Minta admin menambahkan menu.') }}
                     </div>
                 </td></tr>
             @endforelse
@@ -143,15 +164,15 @@
 </section>
 
 @if ($isAdmin)
-    {{-- ============ DIALOG PRODUK ============ --}}
+    {{-- ============ DIALOG MENU ============ --}}
     <dialog id="productDlg" aria-labelledby="productTitle">
-        <form method="POST" id="productForm" action="{{ route('products.store') }}" autocomplete="off" style="display:flex;flex-direction:column;min-height:0">
+        <form method="POST" id="productForm" action="{{ route('products.store') }}" enctype="multipart/form-data" autocomplete="off" style="display:flex;flex-direction:column;min-height:0">
             @csrf
             <input type="hidden" name="_method" id="productMethod" value="POST" disabled>
             <input type="hidden" name="_edit_id" id="productEditId" value="{{ old('_edit_id') }}">
 
             <div class="dlg-head">
-                <h3 id="productTitle">Tambah produk</h3>
+                <h3 id="productTitle">Tambah Menu</h3>
                 <button type="button" class="icon-btn" data-close aria-label="Tutup"><x-icon name="x" :size="18" /></button>
             </div>
 
@@ -162,8 +183,12 @@
 
                 <div class="form-grid">
                     <div class="field full">
-                        <label for="f-name">Nama produk</label>
-                        <input id="f-name" name="name" class="input @if($pe->has('name')) invalid @endif" value="{{ old('name') }}" maxlength="80" required placeholder="mis. Es Teh Manis">
+                        <label for="f-name">Nama menu</label>
+                        <input id="f-name" name="name" class="input @if($pe->has('name')) invalid @endif" value="{{ old('name') }}" maxlength="80" required placeholder="mis. Kopi Susu Senja">
+                    </div>
+                    <div class="field full">
+                        <label for="f-desc">Deskripsi singkat <span class="muted">(opsional)</span></label>
+                        <input id="f-desc" name="description" class="input @if($pe->has('description')) invalid @endif" value="{{ old('description') }}" maxlength="255" placeholder="mis. Espresso, susu segar, dan gula aren">
                     </div>
                     <div class="field">
                         <label for="f-sku">SKU / Kode</label>
@@ -187,6 +212,18 @@
                         <div class="prefix"><span>Rp</span><input id="f-price" name="price" type="number" min="0" step="100" class="input" value="{{ old('price', 0) }}" required></div>
                     </div>
                     <div class="field full"><div class="alert alert-info" id="marginHint" style="padding:9px 12px"><x-icon name="trend" :size="18" /><span>Margin: Rp 0</span></div></div>
+
+                    <div class="field full">
+                        <label for="f-image">Foto menu <span class="muted">(JPG/PNG/WebP, maks 2 MB)</span></label>
+                        <div class="image-pick">
+                            <span class="image-preview" id="f-image-preview"><x-icon name="image" :size="26" /></span>
+                            <div class="grow">
+                                <input id="f-image" name="image" type="file" accept="image/jpeg,image/png,image/webp" class="input @if($pe->has('image')) invalid @endif">
+                                <label class="check" id="f-remove-image" hidden style="margin-top:8px"><input type="checkbox" name="remove_image" value="1"> Hapus foto saat ini</label>
+                            </div>
+                        </div>
+                    </div>
+
                     <div class="field" id="stockField">
                         <label for="f-stock">Stok awal</label>
                         <input id="f-stock" name="stock" type="number" min="0" class="input" value="{{ old('stock', 0) }}">
@@ -199,9 +236,11 @@
                         <label for="f-unit">Satuan</label>
                         <input id="f-unit" name="unit" class="input" value="{{ old('unit', 'pcs') }}" maxlength="16" required>
                     </div>
-                    <div class="field" style="justify-content:flex-end">
+                    <div class="field" style="justify-content:flex-end;gap:8px">
                         <input type="hidden" name="is_active" value="0">
-                        <label class="check" style="padding-bottom:10px"><input type="checkbox" name="is_active" value="1" id="f-active" @checked(old('is_active', '1') == '1')> Tampilkan di kasir</label>
+                        <label class="check"><input type="checkbox" name="is_active" value="1" id="f-active" @checked(old('is_active', '1') == '1')> Tampilkan di menu pelanggan</label>
+                        <input type="hidden" name="is_featured" value="0">
+                        <label class="check"><input type="checkbox" name="is_featured" value="1" id="f-featured" @checked(old('is_featured') == '1')> Tandai sebagai menu favorit</label>
                     </div>
                 </div>
             </div>
@@ -243,7 +282,7 @@
                 </div>
                 <div class="field">
                     <label for="s-note">Catatan <span class="muted">(opsional)</span></label>
-                    <input id="s-note" name="note" class="input" maxlength="200" value="{{ old('note') }}" placeholder="mis. Belanja pasar, barang rusak, hasil stok opname">
+                    <input id="s-note" name="note" class="input" maxlength="200" value="{{ old('note') }}" placeholder="mis. Belanja bahan, stok opname">
                 </div>
             </div>
             <div class="dlg-foot">

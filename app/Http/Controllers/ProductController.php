@@ -8,7 +8,9 @@ use App\Models\Product;
 use App\Models\StockMovement;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -31,7 +33,7 @@ class ProductController extends Controller
             ->when($status === 'low', fn ($query) => $query->where('stock', '>', 0)->whereColumn('stock', '<=', 'min_stock'))
             ->when($status === 'ok', fn ($query) => $query->whereColumn('stock', '>', 'min_stock'))
             ->orderBy('name')
-            ->paginate(10)
+            ->paginate(12)
             ->withQueryString();
 
         $summary = Product::selectRaw(
@@ -43,7 +45,7 @@ class ProductController extends Controller
 
         return view('products.index', [
             'products' => $products,
-            'categories' => Category::orderBy('name')->get(),
+            'categories' => Category::orderBy('sort_order')->orderBy('name')->get(),
             'summary' => $summary,
             'filters' => ['q' => $q, 'category' => $category, 'status' => $status],
         ]);
@@ -56,8 +58,15 @@ class ProductController extends Controller
             'sku' => ['nullable', 'string', 'max:40', 'unique:products,sku'],
         ], [], $this->attributes());
 
-        $data['sku'] = $data['sku'] ?: $this->generateSku();
+        $image = $request->file('image');
+        unset($data['image']);
+
+        $data['sku'] = ($data['sku'] ?? null) ?: $this->generateSku();
         $data['is_active'] = $request->boolean('is_active');
+        $data['is_featured'] = $request->boolean('is_featured');
+        if ($image instanceof UploadedFile) {
+            $data['image'] = $image->store('products', 'public');
+        }
 
         $product = DB::transaction(function () use ($data) {
             $product = Product::create($data);
@@ -70,7 +79,7 @@ class ProductController extends Controller
 
         ActivityLog::record('PRODUCT_CREATE', "{$product->name} ({$product->sku})");
 
-        return back()->with('success', "Produk \"{$product->name}\" ditambahkan.");
+        return back()->with('success', "Menu \"{$product->name}\" ditambahkan.");
     }
 
     public function update(Request $request, Product $product): RedirectResponse
@@ -79,12 +88,25 @@ class ProductController extends Controller
             'sku' => ['required', 'string', 'max:40', Rule::unique('products', 'sku')->ignore($product->id)],
         ], [], $this->attributes());
 
+        $image = $request->file('image');
+        unset($data['image']);
+
         $data['is_active'] = $request->boolean('is_active');
+        $data['is_featured'] = $request->boolean('is_featured');
+
+        if ($image instanceof UploadedFile) {
+            $this->deleteImage($product->image);
+            $data['image'] = $image->store('products', 'public');
+        } elseif ($request->boolean('remove_image')) {
+            $this->deleteImage($product->image);
+            $data['image'] = null;
+        }
+
         $product->update($data);
 
         ActivityLog::record('PRODUCT_UPDATE', "{$product->name} ({$product->sku})");
 
-        return back()->with('success', "Produk \"{$product->name}\" diperbarui.");
+        return back()->with('success', "Menu \"{$product->name}\" diperbarui.");
     }
 
     public function destroy(Product $product): RedirectResponse
@@ -96,12 +118,13 @@ class ProductController extends Controller
             $product->update(['sku' => Str::limit($product->sku, 28, '').'#del'.$product->id, 'is_active' => false]);
             $product->delete();
         } else {
+            $this->deleteImage($product->image);
             $product->forceDelete();
         }
 
         ActivityLog::record('PRODUCT_DELETE', $name);
 
-        return back()->with('success', "Produk \"{$name}\" dihapus. Riwayat transaksi tetap tersimpan.");
+        return back()->with('success', "Menu \"{$name}\" dihapus. Riwayat transaksi tetap tersimpan.");
     }
 
     /** Stok masuk / keluar / penyesuaian (stock opname). */
@@ -139,6 +162,28 @@ class ProductController extends Controller
         return back()->with('success', "Stok \"{$product->name}\" diperbarui.");
     }
 
+    /** Update cepat jumlah stok langsung dari tabel menu (admin). */
+    public function quickStock(Request $request, Product $product): RedirectResponse
+    {
+        $data = $request->validateWithBag('quickstock', [
+            'stock' => ['required', 'integer', 'min:0', 'max:1000000'],
+        ], [], ['stock' => 'stok']);
+
+        DB::transaction(function () use ($product, $data) {
+            $p = Product::lockForUpdate()->findOrFail($product->id);
+            $new = (int) $data['stock'];
+            $delta = $new - $p->stock;
+
+            if ($delta !== 0) {
+                $p->update(['stock' => $new]);
+                StockMovement::record($p, 'adjust', $delta, 'Update cepat stok');
+                ActivityLog::record('STOCK_QUICK', "{$p->name}: {$new}");
+            }
+        });
+
+        return back()->with('success', "Stok \"{$product->name}\" diperbarui menjadi {$data['stock']}.");
+    }
+
     /** Riwayat pergerakan stok. */
     public function movements(Request $request): View
     {
@@ -162,21 +207,30 @@ class ProductController extends Controller
     {
         return [
             'name' => ['required', 'string', 'max:80'],
+            'description' => ['nullable', 'string', 'max:255'],
             'category_id' => ['nullable', 'exists:categories,id'],
             'cost_price' => ['required', 'integer', 'min:0', 'max:100000000'],
             'price' => ['required', 'integer', 'min:0', 'max:100000000'],
             'min_stock' => ['required', 'integer', 'min:0', 'max:100000'],
             'unit' => ['required', 'string', 'max:16'],
+            'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
         ];
     }
 
     private function attributes(): array
     {
         return [
-            'name' => 'nama produk', 'category_id' => 'kategori', 'cost_price' => 'harga modal',
-            'price' => 'harga jual', 'min_stock' => 'batas stok menipis', 'unit' => 'satuan',
-            'stock' => 'stok awal', 'sku' => 'SKU',
+            'name' => 'nama menu', 'description' => 'deskripsi', 'category_id' => 'kategori',
+            'cost_price' => 'harga modal', 'price' => 'harga jual', 'min_stock' => 'batas stok menipis',
+            'unit' => 'satuan', 'stock' => 'stok awal', 'sku' => 'SKU', 'image' => 'foto menu',
         ];
+    }
+
+    private function deleteImage(?string $path): void
+    {
+        if ($path && ! Str::startsWith($path, ['http://', 'https://', '/']) && Storage::disk('public')->exists($path)) {
+            Storage::disk('public')->delete($path);
+        }
     }
 
     private function generateSku(): string

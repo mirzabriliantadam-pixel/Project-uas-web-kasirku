@@ -4,11 +4,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>Masuk — {{ config('app.name') }}</title>
+    <title>Masuk — {{ config('kasirku.store.name') }}</title>
     <link rel="icon" href="{{ asset('favicon.svg') }}" type="image/svg+xml">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700;800&display=swap" rel="stylesheet">
     <script>
         (function () {
             try {
@@ -21,34 +21,35 @@
     <link rel="stylesheet" href="{{ asset('css/app.css') }}">
 </head>
 <body>
+@php $store = config('kasirku.store'); @endphp
 <div class="auth">
     {{-- Panel kiri: pengantar --}}
     <section class="auth-hero" aria-hidden="true">
         <div class="brand">
-            <span class="brand-mark"><x-icon name="store" :size="22" /></span>
+            <span class="brand-mark"><x-icon name="coffee" :size="22" /></span>
             <span>
-                <span class="brand-name">{{ config('app.name') }}</span><br>
-                <span class="brand-sub">Cashier &amp; Stok</span>
+                <span class="brand-name">{{ $store['name'] }}</span><br>
+                <span class="brand-sub">{{ $store['tagline'] }}</span>
             </span>
         </div>
 
         <div>
-            <h2>Kasir cepat, stok terkendali.</h2>
-            <p class="lead">Catat penjualan dalam hitungan detik, pantau stok yang menipis, dan lihat laba harian tanpa ribet.</p>
+            <h2>Pesan dari meja,<br>nikmati tanpa antre.</h2>
+            <p class="lead">Pelanggan scan QR di meja, pilih menu favorit, dan pesanan langsung masuk ke dapur &amp; kasir.</p>
 
             <div class="hero-card">
-                <span class="tag"><x-icon name="check" :size="14" /> Lunas</span>
-                <div class="row"><span>2 × Kopi Susu</span><span>Rp 24.000</span></div>
-                <div class="row"><span>1 × Roti Bakar Coklat</span><span>Rp 12.000</span></div>
-                <div class="row"><span>Tunai</span><span>Rp 40.000</span></div>
-                <div class="row tot"><span>Kembalian</span><span>Rp 4.000</span></div>
+                <span class="tag"><x-icon name="check" :size="14" /> Meja 05 · Baru</span>
+                <div class="row"><span>2 × Kopi Susu Senja</span><span>Rp 36.000</span></div>
+                <div class="row"><span>1 × Croissant Butter</span><span>Rp 22.000</span></div>
+                <div class="row"><span>Metode</span><span>QRIS</span></div>
+                <div class="row tot"><span>Total</span><span>Rp 58.000</span></div>
             </div>
         </div>
 
         <div class="auth-points">
-            <span><x-icon name="cart" :size="18" /> Kasir (POS)</span>
-            <span><x-icon name="box" :size="18" /> Stok otomatis</span>
-            <span><x-icon name="receipt" :size="18" /> Laporan</span>
+            <span><x-icon name="qr" :size="18" /> Self-order QR meja</span>
+            <span><x-icon name="chef" :size="18" /> Pesanan real-time</span>
+            <span><x-icon name="receipt" :size="18" /> Laporan &amp; stok</span>
         </div>
     </section>
 
@@ -61,7 +62,7 @@
         <form class="auth-form" method="POST" action="{{ route('login.attempt') }}" novalidate>
             @csrf
             <h1>Selamat datang 👋</h1>
-            <p class="sub">Masuk untuk mulai berjualan.</p>
+            <p class="sub">Masuk ke panel admin &amp; kasir {{ $store['name'] }}.</p>
 
             @if ($errors->any())
                 <div class="alert alert-danger" role="alert" style="margin-bottom:16px">
@@ -101,6 +102,10 @@
                     Kasir: <code>kasir</code> / <code>kasir12345</code>
                 </div>
             @endif
+
+            <p style="margin-top:18px;text-align:center;font-size:13px" class="muted">
+                <a href="{{ route('customer.home') }}">← Kembali ke halaman pelanggan</a>
+            </p>
         </form>
     </section>
 </div>

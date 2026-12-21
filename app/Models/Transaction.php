@@ -11,6 +11,22 @@ class Transaction extends Model
 {
     protected $guarded = [];
 
+    /** Status pesanan (alur self-order): Menunggu Pembayaran -> Dikonfirmasi -> Diproses -> Selesai */
+    public const ORDER_STATUSES = [
+        'pending' => 'Menunggu Pembayaran',
+        'confirmed' => 'Pembayaran Dikonfirmasi',
+        'processing' => 'Sedang Diproses',
+        'done' => 'Selesai',
+        'cancelled' => 'Dibatalkan',
+    ];
+
+    /** Status pembayaran (kolom `status` lama): pending | paid | void */
+    public const PAYMENT_STATUSES = [
+        'pending' => 'Belum Bayar',
+        'paid' => 'Lunas',
+        'void' => 'Batal',
+    ];
+
     protected function casts(): array
     {
         return [
@@ -21,6 +37,8 @@ class Transaction extends Model
             'paid' => 'integer',
             'change_amount' => 'integer',
             'voided_at' => 'datetime',
+            'confirmed_at' => 'datetime',
+            'completed_at' => 'datetime',
         ];
     }
 
@@ -39,9 +57,25 @@ class Transaction extends Model
         return $this->belongsTo(User::class, 'voided_by');
     }
 
+    public function confirmedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'confirmed_by');
+    }
+
     public function scopePaid(Builder $q): Builder
     {
         return $q->where('status', 'paid');
+    }
+
+    public function scopeSelfOrder(Builder $q): Builder
+    {
+        return $q->where('order_type', 'self');
+    }
+
+    /** Pesanan yang masih berjalan (belum selesai / belum dibatalkan). */
+    public function scopeActiveOrders(Builder $q): Builder
+    {
+        return $q->whereIn('order_status', ['pending', 'confirmed', 'processing']);
     }
 
     /** Filter tanggal (inklusif). Nilai kosong = tanpa batas. */
@@ -57,14 +91,69 @@ class Transaction extends Model
         return $this->status === 'void';
     }
 
+    public function getIsPendingPaymentAttribute(): bool
+    {
+        return $this->status === 'pending';
+    }
+
+    public function getIsSelfOrderAttribute(): bool
+    {
+        return $this->order_type === 'self';
+    }
+
     public function getMethodLabelAttribute(): string
     {
         return config('kasirku.payment_methods')[$this->payment_method] ?? $this->payment_method;
     }
 
+    public function getMethodIconAttribute(): string
+    {
+        return [
+            'cash' => 'cash',
+            'qris' => 'qr',
+            'ewallet' => 'wallet',
+            'transfer' => 'bank',
+        ][$this->payment_method] ?? 'cash';
+    }
+
     public function getItemCountAttribute(): int
     {
         return (int) $this->items->sum('qty');
+    }
+
+    public function getTableLabelAttribute(): string
+    {
+        return $this->table_number ? 'Meja '.$this->table_number : 'Tanpa meja';
+    }
+
+    public function getOrderStatusLabelAttribute(): string
+    {
+        return self::ORDER_STATUSES[$this->order_status] ?? ucfirst((string) $this->order_status);
+    }
+
+    public function getOrderStatusBadgeAttribute(): string
+    {
+        return [
+            'pending' => 'badge-pending',
+            'confirmed' => 'badge-confirmed',
+            'processing' => 'badge-processing',
+            'done' => 'badge-done',
+            'cancelled' => 'badge-cancelled',
+        ][$this->order_status] ?? 'badge-muted';
+    }
+
+    public function getPaymentStatusLabelAttribute(): string
+    {
+        return self::PAYMENT_STATUSES[$this->status] ?? ucfirst((string) $this->status);
+    }
+
+    public function getPaymentStatusBadgeAttribute(): string
+    {
+        return [
+            'pending' => 'badge-pending',
+            'paid' => 'badge-ok',
+            'void' => 'badge-cancelled',
+        ][$this->status] ?? 'badge-muted';
     }
 
     /** Nomor nota berikutnya untuk hari ini: INV-20261109-0001 */

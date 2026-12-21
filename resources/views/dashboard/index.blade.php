@@ -6,15 +6,15 @@
     $user = auth()->user();
     $hour = (int) now()->format('H');
     $greet = $hour < 11 ? 'Selamat pagi' : ($hour < 15 ? 'Selamat siang' : ($hour < 18 ? 'Selamat sore' : 'Selamat malam'));
-    $methodIcon = ['cash' => 'cash', 'qris' => 'qr', 'transfer' => 'bank'];
+    $methodIcon = ['cash' => 'cash', 'qris' => 'qr', 'transfer' => 'bank', 'ewallet' => 'wallet'];
     $methodLabel = config('kasirku.payment_methods');
 @endphp
 
 @section('content')
 <div class="page-head">
     <div>
-        <h1>{{ $greet }}, {{ \Illuminate\Support\Str::before($user->name, ' ') }} 👋</h1>
-        <p>Ringkasan penjualan <strong>{{ strtolower($periods[$period]) }}</strong>.</p>
+        <h1>{{ $greet }}, {{ \Illuminate\Support\Str::before($user->name, ' ') }} ☕</h1>
+        <p>Ringkasan penjualan <strong>{{ strtolower($periods[$period]) }}</strong> &amp; pesanan berjalan hari ini.</p>
     </div>
     <div class="page-actions">
         <div class="chips" role="tablist" aria-label="Periode">
@@ -22,7 +22,10 @@
                 <a href="{{ route('dashboard', ['period' => $key]) }}" class="chip {{ $period === $key ? 'active' : '' }}">{{ $label }}</a>
             @endforeach
         </div>
-        <a href="{{ route('pos') }}" class="btn btn-primary"><x-icon name="cart" :size="18" /> Buka Kasir</a>
+        <a href="{{ route('pos') }}" class="btn btn-ghost"><x-icon name="cart" :size="18" /> Kasir</a>
+        <a href="{{ route('orders.index') }}" class="btn btn-primary"><x-icon name="chef" :size="18" /> Pesanan Masuk
+            @if ($activeOrderCount > 0)<span class="btn-pill">{{ $activeOrderCount }}</span>@endif
+        </a>
     </div>
 </div>
 
@@ -31,35 +34,95 @@
     <article class="card kpi hero">
         <div class="kpi-top"><span>Total Omzet</span><span class="kpi-ico"><x-icon name="wallet" :size="20" /></span></div>
         <div class="kpi-value">{{ rupiah($omzet) }}</div>
-        <div class="kpi-note">Pendapatan kotor setelah diskon</div>
+        <div class="kpi-note">Pendapatan lunas setelah diskon</div>
     </article>
 
     <article class="card kpi">
-        <div class="kpi-top"><span>Transaksi Sukses</span><span class="kpi-ico blue"><x-icon name="receipt" :size="20" /></span></div>
+        <div class="kpi-top"><span>Transaksi Lunas</span><span class="kpi-ico blue"><x-icon name="receipt" :size="20" /></span></div>
         <div class="kpi-value">{{ number_format($trxCount, 0, ',', '.') }}</div>
-        <div class="kpi-note">Nota lunas (tidak termasuk batal)</div>
+        <div class="kpi-note">{{ $todaySelfOrders }} pesanan self-order hari ini</div>
     </article>
 
     <article class="card kpi">
-        <div class="kpi-top"><span>Rata-rata / Transaksi</span><span class="kpi-ico amber"><x-icon name="trend" :size="20" /></span></div>
-        <div class="kpi-value">{{ rupiah($average) }}</div>
-        <div class="kpi-note">Nilai belanja rata-rata pelanggan</div>
+        <div class="kpi-top"><span>Pesanan Berjalan</span><span class="kpi-ico amber"><x-icon name="chef" :size="20" /></span></div>
+        <div class="kpi-value">{{ $activeOrderCount }}</div>
+        <div class="kpi-note">{{ $pendingCount }} menunggu bayar · {{ $processingCount }} diproses</div>
     </article>
 
     @if ($user->isAdmin())
         <article class="card kpi">
             <div class="kpi-top"><span>Keuntungan Bersih</span><span class="kpi-ico green"><x-icon name="sparkle" :size="20" /></span></div>
             <div class="kpi-value" style="color:var(--success)">{{ rupiah($laba) }}</div>
-            <div class="kpi-note">Harga jual − harga modal</div>
+            <div class="kpi-note">Rata-rata nota {{ rupiah($average) }}</div>
         </article>
     @else
         <article class="card kpi">
-            <div class="kpi-top"><span>Stok Perlu Perhatian</span><span class="kpi-ico amber"><x-icon name="alert" :size="20" /></span></div>
-            <div class="kpi-value">{{ $lowStockCount }}</div>
-            <div class="kpi-note">Produk menipis atau habis</div>
+            <div class="kpi-top"><span>Rata-rata / Transaksi</span><span class="kpi-ico green"><x-icon name="trend" :size="20" /></span></div>
+            <div class="kpi-value">{{ rupiah($average) }}</div>
+            <div class="kpi-note">{{ $lowStockCount }} menu perlu restock</div>
         </article>
     @endif
 </div>
+
+{{-- Pesanan aktif --}}
+<section class="card" style="margin-top:16px">
+    <div class="card-head">
+        <div>
+            <h2><x-icon name="chef" :size="18" /> Pesanan Aktif</h2>
+            <small>{{ $pendingCount }} menunggu pembayaran · {{ $confirmedCount }} dikonfirmasi · {{ $processingCount }} sedang diproses</small>
+        </div>
+        <a href="{{ route('orders.index') }}" class="btn btn-soft btn-sm">Kelola semua <x-icon name="arrow-right" :size="15" /></a>
+    </div>
+    <div class="card-body">
+        @if ($activeOrders->isEmpty())
+            <div class="empty" style="padding:22px 0 8px">
+                <x-icon name="coffee" :size="36" />
+                <b>Belum ada pesanan berjalan</b>
+                Pesanan dari pelanggan yang scan QR meja akan muncul di sini secara otomatis.
+            </div>
+        @else
+            <div class="order-mini-grid">
+                @foreach ($activeOrders as $o)
+                    <article class="order-mini">
+                        <div class="order-mini-top">
+                            <span class="table-chip"><x-icon name="table" :size="15" /> {{ $o->table_number ? 'Meja '.$o->table_number : 'Kasir' }}</span>
+                            <span class="badge {{ $o->order_status_badge }}">{{ $o->order_status_label }}</span>
+                        </div>
+                        <div class="order-mini-meta">
+                            <b>{{ $o->invoice_no }}</b>
+                            <span>{{ $o->created_at->diffForHumans() }}</span>
+                        </div>
+                        <ul class="order-mini-items">
+                            @foreach ($o->items->take(3) as $it)
+                                <li><span>{{ $it->qty }}× {{ $it->name }}</span><span>{{ rupiah($it->subtotal) }}</span></li>
+                            @endforeach
+                            @if ($o->items->count() > 3)<li class="muted"><span>+{{ $o->items->count() - 3 }} item lain</span></li>@endif
+                        </ul>
+                        <div class="order-mini-foot">
+                            <strong class="tnum">{{ rupiah($o->total) }}</strong>
+                            @if ($o->order_status === 'pending')
+                                <form method="POST" action="{{ route('orders.status', $o) }}">
+                                    @csrf <input type="hidden" name="action" value="confirm">
+                                    <button class="btn btn-primary btn-sm" type="submit"><x-icon name="check" :size="15" /> Konfirmasi Bayar</button>
+                                </form>
+                            @elseif ($o->order_status === 'confirmed')
+                                <form method="POST" action="{{ route('orders.status', $o) }}">
+                                    @csrf <input type="hidden" name="action" value="process">
+                                    <button class="btn btn-primary btn-sm" type="submit"><x-icon name="flame" :size="15" /> Dimasak / Buat</button>
+                                </form>
+                            @elseif ($o->order_status === 'processing')
+                                <form method="POST" action="{{ route('orders.status', $o) }}">
+                                    @csrf <input type="hidden" name="action" value="done">
+                                    <button class="btn btn-primary btn-sm" type="submit"><x-icon name="check" :size="15" /> Selesai</button>
+                                </form>
+                            @endif
+                        </div>
+                    </article>
+                @endforeach
+            </div>
+        @endif
+    </div>
+</section>
 
 <div class="grid grid-main mt">
     <div class="stack">
@@ -93,7 +156,7 @@
             </div>
             <div class="table-wrap" style="margin-top:14px">
                 <table>
-                    <thead><tr><th>Nota</th><th>Kasir</th><th>Bayar</th><th class="r">Total</th></tr></thead>
+                    <thead><tr><th>Nota</th><th>Meja / Kasir</th><th>Bayar</th><th class="r">Total</th></tr></thead>
                     <tbody>
                     @forelse ($recent as $t)
                         <tr class="{{ $t->is_void ? 'is-void' : '' }}">
@@ -101,7 +164,13 @@
                                 <a href="{{ route('transactions.show', $t) }}" class="cell-main" target="_blank" rel="noopener">{{ $t->invoice_no }}</a>
                                 <div class="cell-sub">{{ $t->created_at->translatedFormat('d M, H:i') }}</div>
                             </td>
-                            <td>{{ $t->user?->name ?? '—' }}</td>
+                            <td>
+                                @if ($t->table_number)
+                                    <span class="table-chip sm"><x-icon name="table" :size="13" /> Meja {{ $t->table_number }}</span>
+                                @else
+                                    {{ $t->user?->name ?? '—' }}
+                                @endif
+                            </td>
                             <td><span class="method"><x-icon :name="$methodIcon[$t->payment_method] ?? 'cash'" :size="16" /> {{ $t->method_label }}</span></td>
                             <td class="r">
                                 <span class="cell-main tnum">{{ rupiah($t->total) }}</span>
@@ -122,11 +191,11 @@
         <section class="card">
             <div class="card-head">
                 <h2>Peringatan stok</h2>
-                @if ($lowStockCount > 0)<span class="badge badge-low badge-plain">{{ $lowStockCount }} produk</span>@endif
+                @if ($lowStockCount > 0)<span class="badge badge-low badge-plain">{{ $lowStockCount }} menu</span>@endif
             </div>
             <div class="card-body">
                 @if ($lowStock->isEmpty())
-                    <div class="empty" style="padding:18px 0 4px"><x-icon name="check" :size="34" /><b>Semua stok aman</b>Tidak ada produk yang menipis.</div>
+                    <div class="empty" style="padding:18px 0 4px"><x-icon name="check" :size="34" /><b>Semua stok aman</b>Tidak ada menu yang menipis.</div>
                 @else
                     <ul class="list">
                         @foreach ($lowStock as $p)
@@ -146,10 +215,10 @@
 
         {{-- Terlaris --}}
         <section class="card">
-            <div class="card-head"><h2>Produk terlaris</h2></div>
+            <div class="card-head"><h2>Menu terlaris</h2></div>
             <div class="card-body">
                 @if ($top->isEmpty())
-                    <div class="empty" style="padding:18px 0 4px"><x-icon name="box" :size="34" /><b>Belum ada penjualan</b>Pada periode ini.</div>
+                    <div class="empty" style="padding:18px 0 4px"><x-icon name="coffee" :size="34" /><b>Belum ada penjualan</b>Pada periode ini.</div>
                 @else
                     <ol class="list">
                         @foreach ($top as $i => $row)

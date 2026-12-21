@@ -2,6 +2,10 @@
 
 @section('title', 'Kasir')
 
+@php
+    $posData = ['products' => $products, 'checkoutUrl' => route('pos.checkout'), 'loginUrl' => route('login')];
+@endphp
+
 @section('content')
 <div class="pos">
     {{-- ============ KATALOG PRODUK ============ --}}
@@ -63,7 +67,7 @@
             </div>
 
             <div class="segmented" role="radiogroup" aria-label="Metode pembayaran">
-                @foreach (['cash' => ['Tunai', 'cash'], 'qris' => ['QRIS', 'qr'], 'transfer' => ['Transfer', 'bank']] as $code => [$label, $icon])
+                @foreach (['cash' => ['Tunai', 'cash'], 'qris' => ['QRIS', 'qr'], 'ewallet' => ['E-Wallet', 'wallet'], 'transfer' => ['Transfer', 'bank']] as $code => [$label, $icon])
                     <label>
                         <input type="radio" name="method" value="{{ $code }}" {{ $code === 'cash' ? 'checked' : '' }}>
                         <span><x-icon :name="$icon" :size="16" /> {{ $label }}</span>
@@ -113,7 +117,7 @@
     </div>
 </dialog>
 
-<script type="application/json" id="pos-data">@json(['products' => $products, 'checkoutUrl' => route('pos.checkout'), 'loginUrl' => route('login')])</script>
+<script type="application/json" id="pos-data">@json($posData)</script>
 @endsection
 
 @push('scripts')
