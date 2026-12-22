@@ -23,8 +23,11 @@
 <body>
 @php $store = config('kasirku.store'); @endphp
 <div class="auth">
-    {{-- Panel kiri: pengantar --}}
+    {{-- Panel kiri: identitas & ringkasan panel kasir --}}
     <section class="auth-hero" aria-hidden="true">
+        <span class="auth-hero-orb auth-hero-orb-a"></span>
+        <span class="auth-hero-orb auth-hero-orb-b"></span>
+
         <div class="brand">
             <span class="brand-mark"><x-icon name="coffee" :size="22" /></span>
             <span>
@@ -33,23 +36,39 @@
             </span>
         </div>
 
-        <div>
-            <h2>Pesan dari meja,<br>nikmati tanpa antre.</h2>
-            <p class="lead">Pelanggan scan QR di meja, pilih menu favorit, dan pesanan langsung masuk ke dapur &amp; kasir.</p>
+        <div class="auth-hero-main">
+            <span class="auth-kicker"><x-icon name="sparkle" :size="14" /> Panel Kasir &amp; Operasional</span>
+            <h2>Kasir rapi,<br><em>operasional lancar.</em></h2>
+            <p class="lead">Catat transaksi, pantau stok menu, dan lihat laporan penjualan {{ $store['name'] }} dari satu panel yang cepat dan mudah.</p>
 
-            <div class="hero-card">
-                <span class="tag"><x-icon name="check" :size="14" /> Meja 05 · Baru</span>
-                <div class="row"><span>2 × Kopi Susu Senja</span><span>Rp 36.000</span></div>
-                <div class="row"><span>1 × Croissant Butter</span><span>Rp 22.000</span></div>
-                <div class="row"><span>Metode</span><span>QRIS</span></div>
-                <div class="row tot"><span>Total</span><span>Rp 58.000</span></div>
+            <div class="auth-preview">
+                <div class="auth-preview-head">
+                    <span><i class="auth-live-dot"></i> Ringkasan Penjualan</span>
+                    <span class="auth-chip">Shift aktif</span>
+                </div>
+                <div class="auth-kpis">
+                    <div class="auth-kpi">
+                        <small>Omzet hari ini</small>
+                        <b>Rp 1.240.000</b>
+                        <span class="auth-up"><x-icon name="trend" :size="13" /> 12%</span>
+                    </div>
+                    <div class="auth-kpi">
+                        <small>Transaksi</small>
+                        <b>32 <em>nota</em></b>
+                        <span>Tunai &amp; non-tunai</span>
+                    </div>
+                </div>
+                <div class="auth-preview-rows">
+                    <div class="auth-preview-row"><span>Menu terlaris</span><b>Kopi Susu · 18 cup</b></div>
+                    <div class="auth-preview-row"><span>Pembayaran</span><b>Tunai 60% · QRIS 40%</b></div>
+                </div>
             </div>
         </div>
 
         <div class="auth-points">
-            <span><x-icon name="qr" :size="18" /> Self-order QR meja</span>
-            <span><x-icon name="chef" :size="18" /> Pesanan real-time</span>
-            <span><x-icon name="receipt" :size="18" /> Laporan &amp; stok</span>
+            <span><x-icon name="cart" :size="17" /> Transaksi cepat</span>
+            <span><x-icon name="box" :size="17" /> Menu &amp; stok</span>
+            <span><x-icon name="receipt" :size="17" /> Laporan penjualan</span>
         </div>
     </section>
 
