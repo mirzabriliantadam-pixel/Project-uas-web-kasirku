@@ -1,4 +1,4 @@
-# Kopi Senja — POS & Self-Order QR Meja (Laravel 12)
+# Titik Jemput Space — POS & Self-Order QR Meja (Laravel 12)
 
 Aplikasi kasir (POS) Laravel 12 yang dirombak menjadi sistem **cafe self-order QR meja** bergaya Mie Gacoan: pelanggan scan QR di meja, memilih menu tanpa login, checkout, lalu memantau status pesanan secara real-time. Panel admin/kasir tetap mendukung POS, stok, laporan, dan pengguna.
 
@@ -77,7 +77,7 @@ Jangan jalankan `--seed` berulang di database yang sudah berisi karena `Database
 Di `.env`:
 
 ```
-STORE_NAME="Kopi Senja"
+STORE_NAME="Titik Jemput Space"
 STORE_TAGLINE="Coffee & Eatery"
 STORE_ADDRESS="Jl. Merdeka No. 10, Jakarta"
 STORE_PHONE="0812-3456-7890"

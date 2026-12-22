@@ -2,7 +2,7 @@
 
 return [
 
-    'name' => env('APP_NAME', 'KasirKu'),
+    'name' => env('APP_NAME', 'Titik Jemput Space'),
 
     'env' => env('APP_ENV', 'production'),
 

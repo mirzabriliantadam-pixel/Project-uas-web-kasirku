@@ -86,7 +86,7 @@
                     <b>Mina</b>
                     <span>Barista Virtual</span>
                 </div>
-                <p class="vn-text" id="vnText" aria-live="polite">Hai! Aku Mina, barista virtual Kopi Senja. ☕ Mau aku bantu pilih menu yang paling cocok buat kamu?</p>
+                <p class="vn-text" id="vnText" aria-live="polite">Hai! Aku Mina, barista virtual {{ config('kasirku.store.name') }}. ☕ Mau aku bantu pilih menu yang paling cocok buat kamu?</p>
                 <span class="vn-typing" id="vnTyping" hidden aria-hidden="true"><i></i><i></i><i></i></span>
                 <span class="vn-skip" aria-hidden="true">klik untuk percepat</span>
             </div>

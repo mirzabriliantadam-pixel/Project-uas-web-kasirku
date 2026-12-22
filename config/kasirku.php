@@ -4,7 +4,7 @@ return [
 
     // Identitas toko / cafe yang tampil di nota, menu pelanggan, dan QR meja
     'store' => [
-        'name' => env('STORE_NAME', 'Kopi Senja'),
+        'name' => env('STORE_NAME', 'Titik Jemput Space'),
         'tagline' => env('STORE_TAGLINE', 'Coffee & Eatery'),
         'address' => env('STORE_ADDRESS', 'Jl. Merdeka No. 10, Jakarta'),
         'phone' => env('STORE_PHONE', '0812-3456-7890'),

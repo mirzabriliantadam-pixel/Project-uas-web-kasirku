@@ -1,4 +1,4 @@
-/* Kopi Senja — dialog tambah/edit menu (dengan foto) & atur stok */
+/* Titik Jemput Space — dialog tambah/edit menu (dengan foto) & atur stok */
 (function () {
   'use strict';
   const KK = window.KK;

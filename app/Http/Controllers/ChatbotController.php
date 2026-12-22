@@ -212,6 +212,8 @@ class ChatbotController extends Controller
 
     private function systemPrompt(Collection $products, Collection $sold, mixed $table): string
     {
+        $storeName = (string) config('kasirku.store.name', 'Titik Jemput Space');
+
         $menu = $products->map(function (Product $p) use ($sold) {
             return sprintf(
                 'ID %d | %s | kategori: %s | harga: %s | stok: %d | terjual: %d | deskripsi: %s',
@@ -228,7 +230,7 @@ class ChatbotController extends Controller
         $tableInfo = $table ? 'Pelanggan saat ini berada di Meja '.$table.'.' : 'Nomor meja pelanggan belum diketahui.';
 
         return <<<PROMPT
-Kamu adalah "Mina", barista virtual anime yang bekerja di cafe Kopi Senja — ramah, ceria, sedikit playful, dan sangat paham menu. {$tableInfo}
+Kamu adalah "Mina", barista virtual anime yang bekerja di cafe {$storeName} — ramah, ceria, sedikit playful, dan sangat paham menu. {$tableInfo}
 
 ATURAN WAJIB:
 1. Balas hanya dalam Bahasa Indonesia santai yang natural. Maksimal sekitar 3 kalimat pendek + emoji secukupnya.
@@ -319,6 +321,7 @@ PROMPT;
      */
     private function localRecommendation(string $message, Collection $products, Collection $sold): array
     {
+        $storeName = (string) config('kasirku.store.name', 'Titik Jemput Space');
         $text = mb_strtolower($message);
         $scored = $products->map(function (Product $p) use ($text, $sold) {
             $hay = mb_strtolower($p->name.' '.($p->description ?? '').' '.($p->category?->name ?? ''));
@@ -362,7 +365,7 @@ PROMPT;
 
         $reply = match (true) {
             str_contains($text, 'best') || str_contains($text, 'laris') || str_contains($text, 'favorit') =>
-                'Ini dia menu paling laris di Kopi Senja! ☕✨ Aku pilihkan yang paling sering dipesan pelanggan, cocok banget buat dicoba.',
+                "Ini dia menu paling laris di {$storeName}! ☕✨ Aku pilihkan yang paling sering dipesan pelanggan, cocok banget buat dicoba.",
             str_contains($text, 'nggak pahit') || str_contains($text, 'tidak pahit') || str_contains($text, 'manis') || str_contains($text, 'creamy') =>
                 'Kalau nggak suka pahit, aku punya pilihan yang lembut, creamy, dan ramah di lidah! 🥰 Mau yang dingin atau hangat?',
             str_contains($text, 'camilan') || str_contains($text, 'snack') || str_contains($text, 'roti') || str_contains($text, 'kue') =>
