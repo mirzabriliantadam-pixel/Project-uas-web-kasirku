@@ -31,7 +31,9 @@ return [
 
     'domain' => env('SESSION_DOMAIN'),
 
-    'secure' => env('SESSION_SECURE_COOKIE'),
+    // Default aman: cookie hanya HTTPS saat APP_ENV=production.
+    // Untuk pengembangan HTTP lokal set SESSION_SECURE_COOKIE=false di .env.
+    'secure' => env('SESSION_SECURE_COOKIE', env('APP_ENV', 'production') === 'production'),
 
     'http_only' => env('SESSION_HTTP_ONLY', true),
 

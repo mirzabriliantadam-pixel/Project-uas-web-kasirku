@@ -81,7 +81,7 @@
             <form method="GET" action="{{ route('customer.track') }}" class="c-track-form">
                 <div class="input-group grow">
                     <x-icon name="search" :size="17" />
-                    <input type="text" name="invoice" class="input" placeholder="Nomor pesanan, mis. INV-20261216-0001" required autocomplete="off" style="text-transform:uppercase">
+                    <input type="text" name="invoice" class="input" placeholder="Nomor pesanan, mis. INV-20261221-A7K9M2QX" required autocomplete="off" style="text-transform:uppercase">
                 </div>
                 <button type="submit" class="btn btn-soft">Lacak</button>
             </form>

@@ -78,12 +78,31 @@ class ReportController extends Controller
                             $line[] = $t->profit;
                         }
                         array_push($line, $t->method_label, $t->payment_status_label, $t->order_status_label);
+                        // Cegah CSV/formula injection saat file dibuka di Excel/Spreadsheet.
+                        $line = array_map(fn ($value) => $this->csvSafe($value), $line);
                         fputcsv($out, $line, ';');
                     }
                 });
 
             fclose($out);
         }, $filename, ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
+    /** Netralkan sel teks yang bisa ditafsirkan sebagai formula oleh aplikasi spreadsheet. */
+    private function csvSafe(mixed $value): mixed
+    {
+        if (! is_string($value) || $value === '') {
+            return $value;
+        }
+
+        $trimmed = ltrim($value);
+        $dangerous = ['=', '+', '-', '@'];
+
+        if (in_array($trimmed[0] ?? '', $dangerous, true) || in_array($value[0], ["\t", "\r"], true)) {
+            return "'".$value;
+        }
+
+        return $value;
     }
 
     /** Detail nota. ?partial=1 hanya mengembalikan potongan HTML untuk modal. */

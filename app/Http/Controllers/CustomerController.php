@@ -12,6 +12,7 @@ use App\Models\TransactionItem;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
@@ -115,7 +116,7 @@ class CustomerController extends Controller
         $data = $request->validate([
             'items' => ['required', 'array', 'min:1', 'max:100'],
             'items.*.id' => ['required', 'integer'],
-            'items.*.qty' => ['required', 'integer', 'min:1', 'max:999'],
+            'items.*.qty' => ['required', 'integer', 'min:1', 'max:99'],
             'payment_method' => ['required', Rule::in(array_keys(config('kasirku.customer_payment_methods')))],
             'customer_name' => ['nullable', 'string', 'max:60'],
             'notes' => ['nullable', 'string', 'max:500'],
@@ -200,15 +201,16 @@ class CustomerController extends Controller
     }
 
     /** Halaman struk / status pesanan real-time untuk pelanggan. */
-    public function status(Transaction $transaction): View
+    public function status(Transaction $transaction): Response
     {
         $transaction->load('items');
 
-        return view('customer.status', [
+        return response()->view('customer.status', [
             'trx' => $transaction,
             'store' => config('kasirku.store'),
             'paymentMethods' => config('kasirku.customer_payment_methods'),
-        ]);
+        ])->header('Cache-Control', 'no-store, private')
+            ->header('X-Robots-Tag', 'noindex, nofollow');
     }
 
     /** Endpoint polling status pesanan (JSON). */
@@ -224,7 +226,8 @@ class CustomerController extends Controller
             'confirmed_at' => $transaction->confirmed_at?->toIso8601String(),
             'completed_at' => $transaction->completed_at?->toIso8601String(),
             'updated_at' => $transaction->updated_at?->toIso8601String(),
-        ]);
+        ])->header('Cache-Control', 'no-store, private')
+            ->header('X-Robots-Tag', 'noindex, nofollow');
     }
 
     /** Form lacak pesanan berdasarkan nomor nota. */
@@ -233,6 +236,10 @@ class CustomerController extends Controller
         $invoice = strtoupper(trim((string) $request->query('invoice', '')));
         if ($invoice === '') {
             return redirect()->route('customer.home')->with('error', 'Masukkan nomor pesanan / nota untuk dilacak.');
+        }
+
+        if (! preg_match('/^[A-Z0-9-]{1,40}$/', $invoice)) {
+            return redirect()->route('customer.home')->with('error', 'Format nomor pesanan tidak valid.');
         }
 
         $trx = Transaction::where('invoice_no', $invoice)->first();

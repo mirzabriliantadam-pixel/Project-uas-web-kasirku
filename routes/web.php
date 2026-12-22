@@ -23,7 +23,9 @@ Route::get('/order', [CustomerController::class, 'order'])->name('customer.order
 Route::get('/meja/{table}', [CustomerController::class, 'table'])->whereNumber('table')->name('customer.table');
 Route::get('/ganti-meja', [CustomerController::class, 'changeTable'])->name('customer.changeTable');
 Route::get('/menu', [CustomerController::class, 'menu'])->name('customer.menu');
-Route::post('/order/checkout', [CustomerController::class, 'checkout'])->name('customer.checkout');
+Route::post('/order/checkout', [CustomerController::class, 'checkout'])
+    ->middleware('throttle:checkout')
+    ->name('customer.checkout');
 Route::get('/pesanan/{transaction:invoice_no}', [CustomerController::class, 'status'])->name('customer.status');
 Route::get('/pesanan/{transaction:invoice_no}/status', [CustomerController::class, 'statusJson'])->name('customer.status.json');
 Route::get('/lacak', [CustomerController::class, 'track'])->name('customer.track');
@@ -36,7 +38,9 @@ Route::post('/chatbot/send', [ChatbotController::class, 'sendMessage'])
 /* ---------- Tamu (staf) ---------- */
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
-    Route::post('/login', [AuthController::class, 'login'])->name('login.attempt');
+    Route::post('/login', [AuthController::class, 'login'])
+        ->middleware('throttle:30,1')
+        ->name('login.attempt');
 });
 
 /* ---------- Harus login (admin & kasir) ---------- */

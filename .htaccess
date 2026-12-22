@@ -1,0 +1,21 @@
+# Pengaman tambahan bila document root hosting tidak bisa diarahkan ke /public.
+# Konfigurasi yang disarankan tetap: arahkan DocumentRoot domain ke folder public.
+Options -Indexes
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Folder validasi SSL (Let's Encrypt) jangan diblokir.
+    RewriteRule ^\.well-known/ - [L]
+
+    # Tolak file/folder sensitif di root proyek.
+    RewriteRule (^|/)\. - [F,L]
+    RewriteRule ^(app|bootstrap|config|database|lang|resources|routes|tests|vendor)(/|$) - [F,L]
+    RewriteRule ^(artisan|composer\.(json|lock)|package(-lock)?\.json|README\.md|vendor\.zip)$ - [F,L]
+
+    # URL /storage/... dilayani dari public/storage (hasil `php artisan storage:link`).
+    RewriteRule ^storage/(.*)$ public/storage/$1 [L]
+
+    # Teruskan request lain ke front controller Laravel di /public.
+    RewriteRule ^(.*)$ public/$1 [L]
+</IfModule>

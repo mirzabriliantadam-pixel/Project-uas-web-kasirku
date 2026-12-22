@@ -156,13 +156,26 @@ class Transaction extends Model
         ][$this->status] ?? 'badge-muted';
     }
 
-    /** Nomor nota berikutnya untuk hari ini: INV-20261109-0001 */
+    /**
+     * Nomor nota acak per hari: INV-YYYYMMDD-XXXXXXXX.
+     *
+     * Sengaja tidak berurutan agar halaman status / lacak pesanan (tanpa login)
+     * tidak bisa dienumerasi hanya dengan menebak nomor nota berikutnya.
+     */
     public static function nextInvoiceNo(): string
     {
         $prefix = 'INV-'.now()->format('Ymd').'-';
-        $last = static::where('invoice_no', 'like', $prefix.'%')->max('invoice_no');
-        $seq = $last ? ((int) substr($last, -4)) + 1 : 1;
+        $alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+        $max = strlen($alphabet) - 1;
 
-        return $prefix.str_pad((string) $seq, 4, '0', STR_PAD_LEFT);
+        do {
+            $suffix = '';
+            for ($i = 0; $i < 8; $i++) {
+                $suffix .= $alphabet[random_int(0, $max)];
+            }
+            $invoice = $prefix.$suffix;
+        } while (static::where('invoice_no', $invoice)->exists());
+
+        return $invoice;
     }
 }
