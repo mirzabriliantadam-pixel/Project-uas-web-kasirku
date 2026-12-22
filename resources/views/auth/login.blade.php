@@ -103,9 +103,6 @@
                 </div>
             @endif
 
-            <p style="margin-top:18px;text-align:center;font-size:13px" class="muted">
-                <a href="{{ route('customer.home') }}">← Kembali ke halaman pelanggan</a>
-            </p>
         </form>
     </section>
 </div>

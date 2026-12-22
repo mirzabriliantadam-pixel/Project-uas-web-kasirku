@@ -72,7 +72,7 @@
             @endif
 
             <div class="nav-label">Pelanggan</div>
-            <a href="{{ route('customer.home') }}" target="_blank" rel="noopener"><x-icon name="arrow-right" /> Buka Menu Pelanggan</a>
+            <a href="{{ route('customer.chooseTable') }}" target="_blank" rel="noopener"><x-icon name="arrow-right" /> Buka Menu Pelanggan</a>
         </nav>
 
         <div class="side-user">

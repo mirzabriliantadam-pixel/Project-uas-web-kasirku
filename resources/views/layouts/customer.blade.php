@@ -29,7 +29,7 @@
 @endphp
 
 <header class="c-header">
-    <a href="{{ auth()->check() ? route('dashboard') : route('customer.home') }}" class="c-brand">
+    <a href="{{ auth()->check() ? route('dashboard') : route('customer.chooseTable') }}" class="c-brand">
         <span class="brand-mark"><x-icon name="coffee" :size="20" /></span>
         <span>
             <span class="c-brand-name">{{ $store['name'] }}</span>

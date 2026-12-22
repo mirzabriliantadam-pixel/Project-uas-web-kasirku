@@ -25,14 +25,19 @@ class CustomerController extends Controller
 {
     private const SESSION_KEY = 'order.table';
 
-    public function home(Request $request): View|RedirectResponse
+    /** Halaman utama langsung menuju login staf (dashboard bila sudah masuk). */
+    public function home(): RedirectResponse
+    {
+        return auth()->check()
+            ? redirect()->route('dashboard')
+            : redirect()->route('login');
+    }
+
+    /** Halaman pilih nomor meja — dipakai untuk "Ganti Meja" dan tautan QR pelanggan. */
+    public function chooseTable(): View|RedirectResponse
     {
         if (auth()->check()) {
             return redirect()->route('dashboard');
-        }
-
-        if (session()->has(self::SESSION_KEY)) {
-            return redirect()->route('customer.menu');
         }
 
         return view('customer.home', [
@@ -63,7 +68,7 @@ class CustomerController extends Controller
     public function table(int $table): RedirectResponse
     {
         if ($table < 1 || $table > $this->maxTables()) {
-            return redirect()->route('customer.home')->with('error', 'Nomor meja tidak valid.');
+            return redirect()->route('customer.chooseTable')->with('error', 'Nomor meja tidak valid.');
         }
 
         session([self::SESSION_KEY => $table]);
@@ -76,7 +81,7 @@ class CustomerController extends Controller
     {
         session()->forget(self::SESSION_KEY);
 
-        return redirect()->route('customer.home');
+        return redirect()->route('customer.chooseTable');
     }
 
     public function menu(): View|RedirectResponse
@@ -87,7 +92,7 @@ class CustomerController extends Controller
 
         $table = session(self::SESSION_KEY);
         if (! $table) {
-            return redirect()->route('customer.home')->with('error', 'Pilih nomor meja terlebih dahulu sebelum memesan.');
+            return redirect()->route('customer.chooseTable')->with('error', 'Pilih nomor meja terlebih dahulu sebelum memesan.');
         }
 
         $products = Product::active()->with('category')->orderBy('name')->get();
@@ -235,16 +240,16 @@ class CustomerController extends Controller
     {
         $invoice = strtoupper(trim((string) $request->query('invoice', '')));
         if ($invoice === '') {
-            return redirect()->route('customer.home')->with('error', 'Masukkan nomor pesanan / nota untuk dilacak.');
+            return redirect()->route('customer.chooseTable')->with('error', 'Masukkan nomor pesanan / nota untuk dilacak.');
         }
 
         if (! preg_match('/^[A-Z0-9-]{1,40}$/', $invoice)) {
-            return redirect()->route('customer.home')->with('error', 'Format nomor pesanan tidak valid.');
+            return redirect()->route('customer.chooseTable')->with('error', 'Format nomor pesanan tidak valid.');
         }
 
         $trx = Transaction::where('invoice_no', $invoice)->first();
         if (! $trx) {
-            return redirect()->route('customer.home')->with('error', "Pesanan dengan nomor {$invoice} tidak ditemukan.");
+            return redirect()->route('customer.chooseTable')->with('error', "Pesanan dengan nomor {$invoice} tidak ditemukan.");
         }
 
         return redirect()->route('customer.status', ['transaction' => $trx->invoice_no]);

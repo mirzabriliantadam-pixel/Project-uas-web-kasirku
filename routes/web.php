@@ -19,6 +19,7 @@ use Illuminate\Support\Facades\Route;
 
 /* ---------- Pelanggan (tanpa login — self-order via QR meja) ---------- */
 Route::get('/', [CustomerController::class, 'home'])->name('customer.home');
+Route::get('/pilih-meja', [CustomerController::class, 'chooseTable'])->name('customer.chooseTable');
 Route::get('/order', [CustomerController::class, 'order'])->name('customer.order'); // contoh: /order?meja=1
 Route::get('/meja/{table}', [CustomerController::class, 'table'])->whereNumber('table')->name('customer.table');
 Route::get('/ganti-meja', [CustomerController::class, 'changeTable'])->name('customer.changeTable');

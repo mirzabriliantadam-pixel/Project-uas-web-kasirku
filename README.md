@@ -6,7 +6,7 @@ Aplikasi kasir (POS) Laravel 12 yang dirombak menjadi sistem **cafe self-order Q
 
 | Modul | Isi |
 |---|---|
-| **Pelanggan (tanpa login)** | Landing input nomor meja, `/meja/{nomor}` mengunci meja di sesi, menu per kategori + pencarian, status stok/sold-out, keranjang (localStorage per meja), catatan, nama pelanggan, metode **Bayar di Kasir / QRIS / E-Wallet**, halaman struk & status live (`Menunggu Pembayaran → Sedang Diproses → Selesai`), lacak pesanan via invoice |
+| **Pelanggan (tanpa login)** | Halaman pilih meja (`/pilih-meja`, dipakai untuk ganti meja) & QR `/meja/{nomor}` mengunci meja di sesi, menu per kategori + pencarian, status stok/sold-out, keranjang (localStorage per meja), catatan, nama pelanggan, metode **Bayar di Kasir / QRIS / E-Wallet**, halaman struk & status live (`Menunggu Pembayaran → Sedang Diproses → Selesai`), lacak pesanan via invoice |
 | **Chatbot Mina (AI)** | Barista virtual bergaya visual novel di halaman menu: sprite 3 ekspresi, efek mengetik, pilihan cepat, jawaban AI Gemini, kartu rekomendasi asli dari database (hanya stok > 0), tombol **Tambah ke Keranjang**, serta fallback rekomendasi lokal bila API key kosong/gagal |
 | **Antrean pesanan** | `/pesanan`: tab status (aktif, menunggu, dikonfirmasi, diproses, selesai, dibatalkan, semua), pencarian nomor meja/nama/invoice, auto-refresh, tombol **Konfirmasi Bayar → Dimasak/Dibuat → Selesai**, pembatalan dengan alasan & pengembalian stok otomatis |
 | **Menu & stok** | CRUD menu dengan foto, deskripsi, harga, kategori, unggulan, stok minimum; update cepat stok inline; riwayat pergerakan stok |
@@ -30,7 +30,7 @@ composer run setup
 php artisan dev
 ```
 
-Lalu buka http://localhost:8000 (atau http://127.0.0.1:8000).
+Lalu buka http://localhost:8000 (atau http://127.0.0.1:8000) — halaman utama langsung menuju login admin/kasir.
 
 - **`php artisan dev` adalah alias dari `php artisan serve`** dan disediakan oleh `app/Console/Commands/DevCommand.php`; `composer run dev` juga tersedia. Tanpa alias ini, perintah bawaannya memang `php artisan serve` (Laravel tidak punya `artisan dev`).
 - **`composer run setup`** (setara `php artisan kasirku:setup`) otomatis membuat `.env` dari `.env.example`, membuat APP_KEY, membuat `database/database.sqlite`, menjalankan **migrasi aditif**, mengisi data demo **hanya jika database masih baru**, dan membuat tautan `public/storage`. Perintah ini menolak berjalan jika `APP_ENV` bukan `local`/`testing`.
@@ -61,7 +61,7 @@ Jangan jalankan `--seed` berulang di database yang sudah berisi karena `Database
 
 ## Cara menguji self-order QR meja
 
-1. Buka http://localhost:8000 → masukkan nomor meja (mis. `1`) atau langsung ke `/meja/1` (setara `/order?meja=1`).
+1. Halaman utama (`/`) langsung membuka login staf. Untuk pelanggan, buka `/pilih-meja` lalu masukkan nomor meja, atau scan QR `/meja/1` (setara `/order?meja=1`).
 2. Pilih menu, atur jumlah, klik **Lihat Keranjang / Pesan Sekarang**, isi catatan & nama (opsional), pilih metode bayar, lalu **Pesan Sekarang**.
 3. Halaman status pesanan terbuka dengan invoice dan status **Menunggu Pembayaran**. Stok produk langsung berkurang otomatis.
 4. Di jendela lain, login sebagai `admin`/`admin12345` atau `kasir`/`kasir12345`, buka **Pesanan Masuk** (`/pesanan`).
